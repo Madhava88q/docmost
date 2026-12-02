@@ -268,4 +268,20 @@ export class CommentController {
       },
     });
   }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('purge')
+  async purge(@Body() input: CommentIdDto) {
+    const comment = await this.commentRepo.findById(input.commentId);
+    if (!comment) {
+      throw new NotFoundException('Comment not found');
+    }
+
+    await this.commentRepo.deleteComment(comment.id);
+
+    return {
+      deleted: true,
+      commentId: comment.id,
+    };
+  }
 }
