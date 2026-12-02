@@ -268,4 +268,32 @@ export class CommentController {
       },
     });
   }
+
+  @ApiKeyScope('read')
+  @HttpCode(HttpStatus.OK)
+  @Post('status')
+  async getStatus(
+    @Body() input: CommentIdDto,
+    @AuthUser() user: User,
+    @AuthWorkspace() workspace: Workspace,
+  ) {
+    const comment = await this.commentRepo.findById(input.commentId);
+    if (!comment) {
+      throw new NotFoundException('Comment not found');
+    }
+
+    const page = await this.pageRepo.findById(comment.pageId);
+    if (!page || page.workspaceId !== workspace.id || page.deletedAt) {
+      throw new NotFoundException('Page not found');
+    }
+
+    await this.pageAccessService.validateCanView(page, user);
+
+    return {
+      commentId: comment.id,
+      pageId: comment.pageId,
+      spaceId: comment.spaceId,
+      creatorId: comment.creatorId,
+    };
+  }
 }
